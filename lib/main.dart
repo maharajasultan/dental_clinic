@@ -42,10 +42,8 @@ class DentalClinicApp extends StatelessWidget {
   }
 }
 
-// ── Halaman yang ditampilkan di auth flow ──────────────────────────────────────
 enum _AuthView { login, register }
 
-// ── App Entry — mengelola login, register, user state ─────────────────────────
 class AppEntry extends StatefulWidget {
   const AppEntry({super.key});
 
@@ -59,7 +57,6 @@ class _AppEntryState extends State<AppEntry> {
   UserModel? _currentUser;
   final List<UserModel> _registeredUsers = [];
 
-  // Akun admin bawaan
   static const _adminEmail = 'admin@dentalsehat.id';
   static const _adminPassword = 'dental123';
 
@@ -70,8 +67,6 @@ class _AppEntryState extends State<AppEntry> {
     });
   }
 
-  
-
   void _handleRegister(UserModel user) {
     setState(() {
       _registeredUsers.add(user);
@@ -81,8 +76,8 @@ class _AppEntryState extends State<AppEntry> {
   void _handleUpdateProfile(UserModel updatedUser) {
     setState(() {
       _currentUser = updatedUser;
-      // Update in registered users list too
-      final idx = _registeredUsers.indexWhere((u) => u.email == updatedUser.email);
+      final idx =
+          _registeredUsers.indexWhere((u) => u.email == updatedUser.email);
       if (idx >= 0) {
         _registeredUsers[idx] = updatedUser;
       }
@@ -98,11 +93,11 @@ class _AppEntryState extends State<AppEntry> {
   }
 
   bool _validateLogin(String email, String password) {
-    // Check admin
     if (email == _adminEmail && password == _adminPassword) return true;
-    // Check registered users
     return _registeredUsers.any(
-      (u) => u.email.toLowerCase() == email.toLowerCase() && u.password == password,
+      (u) =>
+          u.email.toLowerCase() == email.toLowerCase() &&
+          u.password == password,
     );
   }
 
@@ -135,41 +130,35 @@ class _AppEntryState extends State<AppEntry> {
       onRegister: _handleRegister,
       onUpdateProfile: _handleUpdateProfile,
       onLogout: _handleLogout,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 400),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
-        child: _isLoggedIn
-            ? MainShell(key: const ValueKey('shell'), onLogout: _handleLogout)
-            : _authView == _AuthView.login
-                ? LoginScreen(
-                    key: const ValueKey('login'),
-                    onLoginSuccess: (email, pass) {
-                      if (_validateLogin(email, pass)) {
-                        final user = _getUserByEmail(email);
-                        if (user != null) _handleLoginSuccess(user);
-                        return true;
-                      }
-                      return false;
-                    },
-                    onGoToRegister: () => setState(() => _authView = _AuthView.register),
-                  )
-                : RegisterScreen(
-                    key: const ValueKey('register'),
-                    onBackToLogin: () => setState(() => _authView = _AuthView.login),
-                    onRegisterSuccess: (user) {
-                      _handleRegister(user);
-                      _handleLoginSuccess(user);
-                    },
-                  ),
-      ),
+      child: _isLoggedIn
+          ? MainShell(key: const ValueKey('shell'), onLogout: _handleLogout)
+          : _authView == _AuthView.login
+              ? LoginScreen(
+                  key: const ValueKey('login'),
+                  onLoginSuccess: (email, pass) {
+                    if (_validateLogin(email, pass)) {
+                      final user = _getUserByEmail(email);
+                      if (user != null) _handleLoginSuccess(user);
+                      return true;
+                    }
+                    return false;
+                  },
+                  onGoToRegister: () =>
+                      setState(() => _authView = _AuthView.register),
+                )
+              : RegisterScreen(
+                  key: const ValueKey('register'),
+                  onBackToLogin: () =>
+                      setState(() => _authView = _AuthView.login),
+                  onRegisterSuccess: (user) {
+                    _handleRegister(user);
+                    _handleLoginSuccess(user);
+                  },
+                ),
     );
   }
 }
 
-// ── Main Shell ─────────────────────────────────────────────────────────────────
 class MainShell extends StatefulWidget {
   final VoidCallback onLogout;
   const MainShell({super.key, required this.onLogout});
@@ -180,26 +169,18 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
-  final _scrollController = ScrollController();
-
-  static const _pages = [
-    HomeScreen(),
-    ScheduleScreen(),
-    ReservationScreen(),
-    AboutScreen(),
-    ProfileScreen(),
+  // ✅ FIX 1: Ubah dari static const ke getter agar bisa rebuild
+  final List<Widget> _pages = [
+    const HomeScreen(),
+    const ScheduleScreen(),
+    const ReservationScreen(),
+    const AboutScreen(),
+    const ProfileScreen(),
   ];
 
   void _navigateTo(int index) {
     if (index == _currentIndex) return;
     setState(() => _currentIndex = index);
-    if (_scrollController.hasClients) _scrollController.jumpTo(0);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
   }
 
   @override
@@ -216,19 +197,17 @@ class _MainShellState extends State<MainShell> {
               onLogout: widget.onLogout,
             ),
             Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, animation) =>
-                    FadeTransition(opacity: animation, child: child),
-                child: KeyedSubtree(
-                  key: ValueKey<int>(_currentIndex),
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    child: _pages[_currentIndex],
-                  ),
-                ),
+              child: IndexedStack(
+                index: _currentIndex,
+                children: _pages
+                    .map((page) => LayoutBuilder(
+                          builder: (context, constraints) => SizedBox(
+                            width: constraints.maxWidth,
+                            height: constraints.maxHeight,
+                            child: page,
+                          ),
+                        ))
+                    .toList(),
               ),
             ),
           ],

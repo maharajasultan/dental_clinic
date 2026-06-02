@@ -25,19 +25,20 @@ class NavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top; 
     final width = MediaQuery.of(context).size.width;
     final isWide = width > 900;
     final user = UserProvider.of(context)?.currentUser;
 
     return Container(
-      height: 70,
+      height: 70 + topPadding,
       decoration: const BoxDecoration(
         color: AppTheme.surface,
         border: Border(bottom: BorderSide(color: AppTheme.divider, width: 1)),
         boxShadow: [BoxShadow(color: AppTheme.cardShadow, blurRadius: 8, offset: Offset(0, 2))],
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: isWide ? 64 : 20),
+        padding: EdgeInsets.only(top: topPadding, left: isWide ? 64 : 20, right: isWide? 64 : 20),
         child: Row(
           children: [
             // Logo
