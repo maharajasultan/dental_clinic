@@ -116,7 +116,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           crossAxisCount: isMedium ? 3 : (isWide ? 2 : 1),
                           crossAxisSpacing: 24,
                           mainAxisSpacing: 24,
-                          childAspectRatio: isMedium ? 0.58 : (isWide ? 0.55 : 0.90),
+                          childAspectRatio:
+                              isMedium ? 0.58 : (isWide ? 0.55 : 0.90),
                         ),
                         itemCount: _filteredDoctors.length,
                         itemBuilder: (ctx, i) =>
@@ -169,8 +170,8 @@ class _ScheduleHeader extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 '/',
-                style: GoogleFonts.lato(
-                    fontSize: 13, color: AppTheme.textLight),
+                style:
+                    GoogleFonts.lato(fontSize: 13, color: AppTheme.textLight),
               ),
               const SizedBox(width: 6),
               Text(
@@ -391,8 +392,7 @@ class _FilterChipState extends State<_FilterChip> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           decoration: BoxDecoration(
             color: widget.isSelected
                 ? AppTheme.primary
@@ -491,7 +491,10 @@ class _OperationalInfoCard extends StatelessWidget {
               children: [
                 Expanded(child: _InfoContent()),
                 const SizedBox(width: 40),
-                _DayScheduleTable(),
+                SizedBox(
+                  width: 280, // lebar tetap untuk tabel jadwal
+                  child: _DayScheduleTable(),
+                ),
               ],
             )
           : Column(
@@ -513,8 +516,7 @@ class _InfoContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
             color: AppTheme.accent.withOpacity(0.2),
             borderRadius: BorderRadius.circular(50),
@@ -595,8 +597,13 @@ class _DayScheduleTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = DateTime.now().weekday;
     const dayIndexMap = {
-      'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4,
-      'Jumat': 5, 'Sabtu': 6, 'Minggu': 7,
+      'Senin': 1,
+      'Selasa': 2,
+      'Rabu': 3,
+      'Kamis': 4,
+      'Jumat': 5,
+      'Sabtu': 6,
+      'Minggu': 7,
     };
 
     return Container(
@@ -621,12 +628,8 @@ class _DayScheduleTable extends StatelessWidget {
                     dayName,
                     style: GoogleFonts.lato(
                       fontSize: 13,
-                      color: isToday
-                          ? AppTheme.accent
-                          : Colors.white70,
-                      fontWeight: isToday
-                          ? FontWeight.w700
-                          : FontWeight.w400,
+                      color: isToday ? AppTheme.accent : Colors.white70,
+                      fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
                     ),
                   ),
                 ),
@@ -636,16 +639,14 @@ class _DayScheduleTable extends StatelessWidget {
                     style: GoogleFonts.lato(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: isOpen
-                          ? Colors.white
-                          : AppTheme.error,
+                      color: isOpen ? Colors.white : AppTheme.error,
                     ),
                   ),
                 ),
                 if (isToday)
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppTheme.accent,
                       borderRadius: BorderRadius.circular(50),

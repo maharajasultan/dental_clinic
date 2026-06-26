@@ -62,9 +62,18 @@ class _ReservationScreenState extends State<ReservationScreen> {
     final firstDate = now.add(const Duration(days: 1));
     final lastDate = now.add(const Duration(days: 90));
 
+    // Gunakan isAvailableOnDay() dari model Doctor
+    bool isSelectable(DateTime date) {
+      if (_selectedDoctor != null) {
+        return _selectedDoctor!.isAvailableOnDay(date.weekday);
+      }
+      // Belum pilih dokter → hanya blokir hari tutup klinik
+      return date.weekday != DateTime.monday && date.weekday != DateTime.friday;
+    }
+
+    // Cari initial date yang valid
     DateTime initial = firstDate;
-    while (initial.weekday == DateTime.monday ||
-        initial.weekday == DateTime.friday) {
+    while (!isSelectable(initial)) {
       initial = initial.add(const Duration(days: 1));
     }
 
@@ -88,15 +97,10 @@ class _ReservationScreenState extends State<ReservationScreen> {
         ),
         child: child!,
       ),
-      selectableDayPredicate: (date) =>
-          date.weekday != DateTime.monday && date.weekday != DateTime.friday,
+      selectableDayPredicate: isSelectable,
     );
 
     if (picked == null) return;
-    if (picked.weekday == DateTime.monday || picked.weekday == DateTime.friday) {
-      if (mounted) _showSnackbar('Maaf, klinik tutup hari ini. Pilih hari lain.', isError: true);
-      return;
-    }
     setState(() => _selectedDate = picked);
   }
 
@@ -105,11 +109,16 @@ class _ReservationScreenState extends State<ReservationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(children: [
-          Icon(isError ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
-              color: Colors.white, size: 20),
+          Icon(
+              isError
+                  ? Icons.warning_amber_rounded
+                  : Icons.check_circle_outline_rounded,
+              color: Colors.white,
+              size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(msg,
-              style: GoogleFonts.lato(fontSize: 14, color: Colors.white))),
+          Expanded(
+              child: Text(msg,
+                  style: GoogleFonts.lato(fontSize: 14, color: Colors.white))),
         ]),
         backgroundColor: isError ? AppTheme.error : AppTheme.success,
         duration: const Duration(seconds: 4),
@@ -138,7 +147,11 @@ class _ReservationScreenState extends State<ReservationScreen> {
 
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 1200));
-    if (mounted) setState(() { _isLoading = false; _isSubmitted = true; });
+    if (mounted)
+      setState(() {
+        _isLoading = false;
+        _isSubmitted = true;
+      });
   }
 
   void _reset() {
@@ -152,6 +165,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
       _phoneCtrl.text = user?.phone ?? '';
       _notesCtrl.clear();
       _formKey.currentState?.reset();
+      _autoFilled = false;
     });
   }
 
@@ -178,9 +192,12 @@ class _ReservationScreenState extends State<ReservationScreen> {
                   const Icon(Icons.auto_fix_high_rounded,
                       size: 15, color: AppTheme.primary),
                   const SizedBox(width: 8),
-                  Flexible(child: Text(
+                  Flexible(
+                      child: Text(
                     'Data nama dan nomor HP telah diisi otomatis dari profil akun Anda.',
-                    style: GoogleFonts.lato(fontSize: 12, color: AppTheme.primary,
+                    style: GoogleFonts.lato(
+                        fontSize: 12,
+                        color: AppTheme.primary,
                         fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   )),
@@ -217,8 +234,10 @@ class _ReservationScreenState extends State<ReservationScreen> {
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppTheme.divider),
-        boxShadow: const [BoxShadow(
-            color: AppTheme.cardShadow, blurRadius: 24, offset: Offset(0, 8))],
+        boxShadow: const [
+          BoxShadow(
+              color: AppTheme.cardShadow, blurRadius: 24, offset: Offset(0, 8))
+        ],
       ),
       child: Form(
         key: _formKey,
@@ -227,21 +246,28 @@ class _ReservationScreenState extends State<ReservationScreen> {
           children: [
             // Title
             Row(children: [
-              Container(width: 40, height: 40,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryVeryLight,
-                  borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.edit_calendar_rounded,
-                    color: AppTheme.primary, size: 20)),
+              Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                      color: AppTheme.primaryVeryLight,
+                      borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.edit_calendar_rounded,
+                      color: AppTheme.primary, size: 20)),
               const SizedBox(width: 14),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Formulir Reservasi', style: GoogleFonts.playfairDisplay(
-                      fontSize: 18, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
-                  Text('Semua bidang bertanda * wajib diisi', style: GoogleFonts.lato(
-                      fontSize: 12, color: AppTheme.textSecondary)),
-                ])),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text('Formulir Reservasi',
+                        style: GoogleFonts.playfairDisplay(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary)),
+                    Text('Semua bidang bertanda * wajib diisi',
+                        style: GoogleFonts.lato(
+                            fontSize: 12, color: AppTheme.textSecondary)),
+                  ])),
             ]),
             const SizedBox(height: 24),
             const Divider(color: AppTheme.divider),
@@ -256,13 +282,15 @@ class _ReservationScreenState extends State<ReservationScreen> {
             TextFormField(
               controller: _nameCtrl,
               textCapitalization: TextCapitalization.words,
-              style: GoogleFonts.lato(fontSize: 15, color: AppTheme.textPrimary),
+              style:
+                  GoogleFonts.lato(fontSize: 15, color: AppTheme.textPrimary),
               decoration: const InputDecoration(
-                hintText: 'Masukkan nama lengkap Anda',
-                prefixIcon: Icon(Icons.person_outline_rounded,
-                    color: AppTheme.textLight, size: 20)),
+                  hintText: 'Masukkan nama lengkap Anda',
+                  prefixIcon: Icon(Icons.person_outline_rounded,
+                      color: AppTheme.textLight, size: 20)),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Nama tidak boleh kosong';
+                if (v == null || v.trim().isEmpty)
+                  return 'Nama tidak boleh kosong';
                 if (v.trim().length < 3) return 'Nama minimal 3 karakter';
                 return null;
               },
@@ -274,14 +302,18 @@ class _ReservationScreenState extends State<ReservationScreen> {
             TextFormField(
               controller: _phoneCtrl,
               keyboardType: TextInputType.phone,
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9\-+\s()]'))],
-              style: GoogleFonts.lato(fontSize: 15, color: AppTheme.textPrimary),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9\-+\s()]'))
+              ],
+              style:
+                  GoogleFonts.lato(fontSize: 15, color: AppTheme.textPrimary),
               decoration: const InputDecoration(
-                hintText: 'Contoh: 0812-3456-7890',
-                prefixIcon: Icon(Icons.phone_outlined,
-                    color: AppTheme.textLight, size: 20)),
+                  hintText: 'Contoh: 0812-3456-7890',
+                  prefixIcon: Icon(Icons.phone_outlined,
+                      color: AppTheme.textLight, size: 20)),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Nomor HP tidak boleh kosong';
+                if (v == null || v.trim().isEmpty)
+                  return 'Nomor HP tidak boleh kosong';
                 final d = v.replaceAll(RegExp(r'\D'), '');
                 if (d.length < 9) return 'Nomor HP tidak valid';
                 return null;
@@ -299,9 +331,9 @@ class _ReservationScreenState extends State<ReservationScreen> {
               value: _selectedDoctor,
               isDense: false,
               decoration: const InputDecoration(
-                hintText: 'Pilih dokter yang ingin dikonsultasi',
-                prefixIcon: Icon(Icons.medical_services_outlined,
-                    color: AppTheme.textLight, size: 20)),
+                  hintText: 'Pilih dokter yang ingin dikonsultasi',
+                  prefixIcon: Icon(Icons.medical_services_outlined,
+                      color: AppTheme.textLight, size: 20)),
               isExpanded: true,
               itemHeight: null,
               icon: const Icon(Icons.keyboard_arrow_down_rounded,
@@ -315,32 +347,46 @@ class _ReservationScreenState extends State<ReservationScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(children: [
                       Container(
-                        width: 34, height: 34,
-                        decoration: BoxDecoration(
-                          color: doc.avatarColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8)),
-                        child: Center(child: Text(doc.initials, style: GoogleFonts.lato(
-                            fontSize: 11, fontWeight: FontWeight.w700,
-                            color: doc.avatarColor)))),
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                              color: doc.avatarColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8)),
+                          child: Center(
+                              child: Text(doc.initials,
+                                  style: GoogleFonts.lato(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: doc.avatarColor)))),
                       const SizedBox(width: 12),
-                      Expanded(child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(doc.fullName, style: GoogleFonts.lato(
-                              fontSize: 13, fontWeight: FontWeight.w600,
-                              color: AppTheme.textPrimary),
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
-                          const SizedBox(height: 2),
-                          Text(doc.specialization, style: GoogleFonts.lato(
-                              fontSize: 11, color: AppTheme.textSecondary),
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ])),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                            Text(doc.fullName,
+                                style: GoogleFonts.lato(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textPrimary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 2),
+                            Text(doc.specialization,
+                                style: GoogleFonts.lato(
+                                    fontSize: 11,
+                                    color: AppTheme.textSecondary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                          ])),
                     ]),
                   ),
                 );
               }).toList(),
-              onChanged: (d) => setState(() => _selectedDoctor = d),
+              onChanged: (d) => setState(() {
+                _selectedDoctor = d;
+                _selectedDate = null; // reset karena jadwal dokter berbeda
+              }),
               validator: (v) => v == null ? 'Silakan pilih dokter' : null,
             ),
 
@@ -349,26 +395,36 @@ class _ReservationScreenState extends State<ReservationScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: _selectedDoctor!.avatarColor.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: _selectedDoctor!.avatarColor.withValues(alpha: 0.25))),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 15, color: _selectedDoctor!.avatarColor),
-                  const SizedBox(width: 10),
-                  Expanded(child: Column(
+                    color: _selectedDoctor!.avatarColor.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: _selectedDoctor!.avatarColor
+                            .withValues(alpha: 0.25))),
+                child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${_selectedDoctor!.fullName} — ${_selectedDoctor!.specialization}',
-                          style: GoogleFonts.lato(fontSize: 12, fontWeight: FontWeight.w700,
-                              color: _selectedDoctor!.avatarColor)),
-                      const SizedBox(height: 2),
-                      Text('Jadwal: ${_selectedDoctor!.workDaysString}  ·  ${_selectedDoctor!.workHours}',
-                          style: GoogleFonts.lato(fontSize: 11,
-                              color: AppTheme.textSecondary, height: 1.5)),
-                    ])),
-                ]),
+                      Icon(Icons.info_outline_rounded,
+                          size: 15, color: _selectedDoctor!.avatarColor),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(
+                                '${_selectedDoctor!.fullName} — ${_selectedDoctor!.specialization}',
+                                style: GoogleFonts.lato(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: _selectedDoctor!.avatarColor)),
+                            const SizedBox(height: 2),
+                            Text(
+                                'Jadwal: ${_selectedDoctor!.workDaysString}  ·  ${_selectedDoctor!.workHours}',
+                                style: GoogleFonts.lato(
+                                    fontSize: 11,
+                                    color: AppTheme.textSecondary,
+                                    height: 1.5)),
+                          ])),
+                    ]),
               ),
             ],
 
@@ -377,18 +433,29 @@ class _ReservationScreenState extends State<ReservationScreen> {
             const SizedBox(height: 8),
             _DateField(selectedDate: _selectedDate, onTap: _pickDate),
             const SizedBox(height: 8),
+            // Ganti widget Container warning statis dengan ini:
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppTheme.warningLight, borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.warning.withValues(alpha: 0.35))),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.error_outline_rounded, size: 15, color: AppTheme.warning),
+                  color: AppTheme.warningLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: AppTheme.warning.withValues(alpha: 0.35))),
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.error_outline_rounded,
+                    size: 15, color: AppTheme.warning),
                 const SizedBox(width: 10),
-                Expanded(child: Text(
-                  'Hari Senin dan Jumat tidak bisa dipilih — klinik tutup.',
-                  style: GoogleFonts.lato(fontSize: 12, color: AppTheme.warning,
-                      height: 1.5, fontWeight: FontWeight.w500))),
+                Expanded(
+                    child: Text(
+                        _selectedDoctor != null
+                            ? 'Dr. ${_selectedDoctor!.name} hanya praktik pada: ${_selectedDoctor!.workDaysString}.'
+                            : 'Hari Senin dan Jumat tidak bisa dipilih — klinik tutup.',
+                        style: GoogleFonts.lato(
+                            fontSize: 12,
+                            color: AppTheme.warning,
+                            height: 1.5,
+                            fontWeight: FontWeight.w500))),
               ]),
             ),
             const SizedBox(height: 14),
@@ -398,19 +465,22 @@ class _ReservationScreenState extends State<ReservationScreen> {
             DropdownButtonFormField<String>(
               value: _selectedSession,
               decoration: const InputDecoration(
-                hintText: 'Pilih sesi kunjungan',
-                prefixIcon: Icon(Icons.schedule_rounded,
-                    color: AppTheme.textLight, size: 20)),
+                  hintText: 'Pilih sesi kunjungan',
+                  prefixIcon: Icon(Icons.schedule_rounded,
+                      color: AppTheme.textLight, size: 20)),
               isExpanded: true,
               icon: const Icon(Icons.keyboard_arrow_down_rounded,
                   color: AppTheme.textSecondary),
               dropdownColor: AppTheme.surface,
               borderRadius: BorderRadius.circular(16),
-              items: _sessions.map((s) => DropdownMenuItem<String>(
-                value: s,
-                child: Text(s, style: GoogleFonts.lato(
-                    fontSize: 14, color: AppTheme.textPrimary)),
-              )).toList(),
+              items: _sessions
+                  .map((s) => DropdownMenuItem<String>(
+                        value: s,
+                        child: Text(s,
+                            style: GoogleFonts.lato(
+                                fontSize: 14, color: AppTheme.textPrimary)),
+                      ))
+                  .toList(),
               onChanged: (s) => setState(() => _selectedSession = s),
               validator: (v) => v == null ? 'Silakan pilih sesi' : null,
             ),
@@ -423,41 +493,56 @@ class _ReservationScreenState extends State<ReservationScreen> {
               controller: _notesCtrl,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              style: GoogleFonts.lato(fontSize: 15, color: AppTheme.textPrimary),
+              style:
+                  GoogleFonts.lato(fontSize: 15, color: AppTheme.textPrimary),
               decoration: const InputDecoration(
-                hintText: 'Contoh: Keluhan sakit gigi, riwayat alergi obat, dsb.',
-                prefixIcon: Icon(Icons.notes_rounded,
-                    color: AppTheme.textLight, size: 20),
-                alignLabelWithHint: true),
+                  hintText:
+                      'Contoh: Keluhan sakit gigi, riwayat alergi obat, dsb.',
+                  prefixIcon: Icon(Icons.notes_rounded,
+                      color: AppTheme.textLight, size: 20),
+                  alignLabelWithHint: true),
             ),
             const SizedBox(height: 28),
 
             // Submit
             SizedBox(
-              width: double.infinity, height: 54,
+              width: double.infinity,
+              height: 54,
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primary, foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppTheme.primary.withValues(alpha: 0.6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0),
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor:
+                        AppTheme.primary.withValues(alpha: 0.6),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    elevation: 0),
                 child: _isLoading
-                    ? const SizedBox(width: 22, height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.check_circle_outline_rounded, size: 20),
-                        const SizedBox(width: 10),
-                        Text('Konfirmasi Reservasi', style: GoogleFonts.lato(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
-                      ]),
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.5, color: Colors.white))
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                            const Icon(Icons.check_circle_outline_rounded,
+                                size: 20),
+                            const SizedBox(width: 10),
+                            Text('Konfirmasi Reservasi',
+                                style: GoogleFonts.lato(
+                                    fontSize: 16, fontWeight: FontWeight.w700)),
+                          ]),
               ),
             ),
             const SizedBox(height: 12),
-            Center(child: Text(
-              'Dengan mengklik tombol di atas, Anda menyetujui syarat dan ketentuan klinik kami.',
-              style: GoogleFonts.lato(fontSize: 12, color: AppTheme.textLight, height: 1.5),
-              textAlign: TextAlign.center)),
+            Center(
+                child: Text(
+                    'Dengan mengklik tombol di atas, Anda menyetujui syarat dan ketentuan klinik kami.',
+                    style: GoogleFonts.lato(
+                        fontSize: 12, color: AppTheme.textLight, height: 1.5),
+                    textAlign: TextAlign.center)),
           ],
         ),
       ),
@@ -473,33 +558,43 @@ class _ReservationHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFFF4F1EC), Color(0xFFEAF4F3)])),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFF4F1EC), Color(0xFFEAF4F3)])),
       padding: EdgeInsets.symmetric(
           horizontal: isWide ? 80 : 24, vertical: isWide ? 56 : 40),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.home_rounded, size: 14, color: AppTheme.textLight),
           const SizedBox(width: 6),
-          Text('/', style: GoogleFonts.lato(fontSize: 13, color: AppTheme.textLight)),
+          Text('/',
+              style: GoogleFonts.lato(fontSize: 13, color: AppTheme.textLight)),
           const SizedBox(width: 6),
-          Text('Reservasi', style: GoogleFonts.lato(
-              fontSize: 13, color: AppTheme.primary, fontWeight: FontWeight.w600)),
+          Text('Reservasi',
+              style: GoogleFonts.lato(
+                  fontSize: 13,
+                  color: AppTheme.primary,
+                  fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 20),
-        Text('Buat Reservasi', style: GoogleFonts.playfairDisplay(
-            fontSize: isWide ? 44 : 32, fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary, letterSpacing: -1.0, height: 1.15)),
+        Text('Buat Reservasi',
+            style: GoogleFonts.playfairDisplay(
+                fontSize: isWide ? 44 : 32,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary,
+                letterSpacing: -1.0,
+                height: 1.15)),
         const SizedBox(height: 12),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 540),
-          child: Text(
-            'Isi formulir reservasi di bawah ini. Pastikan memilih tanggal '
-            'selain hari Senin dan Jumat karena klinik tutup pada hari tersebut.',
-            style: GoogleFonts.lato(
-                fontSize: isWide ? 16 : 14,
-                color: AppTheme.textSecondary, height: 1.7))),
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Text(
+                'Isi formulir reservasi di bawah ini. Pastikan memilih tanggal '
+                'selain hari Senin dan Jumat karena klinik tutup pada hari tersebut.',
+                style: GoogleFonts.lato(
+                    fontSize: isWide ? 16 : 14,
+                    color: AppTheme.textSecondary,
+                    height: 1.7))),
       ]),
     );
   }
@@ -535,27 +630,37 @@ class _DateFieldState extends State<_DateField> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: _hovered || hasDate ? AppTheme.primary : AppTheme.divider,
-              width: _hovered || hasDate ? 2 : 1.5)),
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                  color:
+                      _hovered || hasDate ? AppTheme.primary : AppTheme.divider,
+                  width: _hovered || hasDate ? 2 : 1.5)),
           child: Row(children: [
-            Icon(Icons.calendar_today_rounded, size: 20,
+            Icon(Icons.calendar_today_rounded,
+                size: 20,
                 color: hasDate ? AppTheme.primary : AppTheme.textLight),
             const SizedBox(width: 12),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (hasDate)
-                  Text('Tanggal Terpilih', style: GoogleFonts.lato(
-                      fontSize: 10, color: AppTheme.primary,
-                      fontWeight: FontWeight.w700, letterSpacing: 0.3)),
-                Text(hasDate ? dateStr! : 'Klik untuk memilih tanggal',
-                    style: GoogleFonts.lato(fontSize: 15,
-                      color: hasDate ? AppTheme.textPrimary : AppTheme.textLight,
-                      fontWeight: hasDate ? FontWeight.w600 : FontWeight.w400)),
-              ])),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  if (hasDate)
+                    Text('Tanggal Terpilih',
+                        style: GoogleFonts.lato(
+                            fontSize: 10,
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3)),
+                  Text(hasDate ? dateStr! : 'Klik untuk memilih tanggal',
+                      style: GoogleFonts.lato(
+                          fontSize: 15,
+                          color: hasDate
+                              ? AppTheme.textPrimary
+                              : AppTheme.textLight,
+                          fontWeight:
+                              hasDate ? FontWeight.w600 : FontWeight.w400)),
+                ])),
             const Icon(Icons.arrow_forward_ios_rounded,
                 size: 13, color: AppTheme.textLight),
           ]),
@@ -588,8 +693,9 @@ class _ReservationSidebar extends StatelessWidget {
         icon: Icons.support_agent_rounded,
         color: AppTheme.avatarBlue,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Hubungi kami:', style: GoogleFonts.lato(
-              fontSize: 13, color: AppTheme.textSecondary, height: 1.6)),
+          Text('Hubungi kami:',
+              style: GoogleFonts.lato(
+                  fontSize: 13, color: AppTheme.textSecondary, height: 1.6)),
           const SizedBox(height: 12),
           _CRow(icon: Icons.phone_rounded, text: DummyData.clinicPhone),
           const SizedBox(height: 8),
@@ -623,29 +729,42 @@ class _SideCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final Widget child;
-  const _SideCard({required this.title, required this.icon,
-      required this.color, required this.child});
+  const _SideCard(
+      {required this.title,
+      required this.icon,
+      required this.color,
+      required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppTheme.surface, borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.divider),
-        boxShadow: const [BoxShadow(
-            color: AppTheme.cardShadow, blurRadius: 12, offset: Offset(0, 4))]),
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.divider),
+          boxShadow: const [
+            BoxShadow(
+                color: AppTheme.cardShadow,
+                blurRadius: 12,
+                offset: Offset(0, 4))
+          ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 34, height: 34,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 17, color: color)),
+          Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, size: 17, color: color)),
           const SizedBox(width: 12),
-          Expanded(child: Text(title, style: GoogleFonts.playfairDisplay(
-              fontSize: 15, fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary))),
+          Expanded(
+              child: Text(title,
+                  style: GoogleFonts.playfairDisplay(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary))),
         ]),
         const SizedBox(height: 16),
         const Divider(color: AppTheme.divider, height: 1),
@@ -665,14 +784,22 @@ class _Step extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 22, height: 22,
-          decoration: const BoxDecoration(
-              color: AppTheme.primary, shape: BoxShape.circle),
-          child: Center(child: Text(n, style: GoogleFonts.lato(
-              fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)))),
+        Container(
+            width: 22,
+            height: 22,
+            decoration: const BoxDecoration(
+                color: AppTheme.primary, shape: BoxShape.circle),
+            child: Center(
+                child: Text(n,
+                    style: GoogleFonts.lato(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white)))),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: GoogleFonts.lato(
-            fontSize: 13, color: AppTheme.textSecondary, height: 1.5))),
+        Expanded(
+            child: Text(text,
+                style: GoogleFonts.lato(
+                    fontSize: 13, color: AppTheme.textSecondary, height: 1.5))),
       ]),
     );
   }
@@ -688,8 +815,12 @@ class _CRow extends StatelessWidget {
     return Row(children: [
       Icon(icon, size: 15, color: AppTheme.primary),
       const SizedBox(width: 10),
-      Expanded(child: Text(text, style: GoogleFonts.lato(
-          fontSize: 13, color: AppTheme.textPrimary, fontWeight: FontWeight.w500))),
+      Expanded(
+          child: Text(text,
+              style: GoogleFonts.lato(
+                  fontSize: 13,
+                  color: AppTheme.textPrimary,
+                  fontWeight: FontWeight.w500))),
     ]);
   }
 }
@@ -704,9 +835,14 @@ class _ORow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(day, style: GoogleFonts.lato(fontSize: 13, color: AppTheme.textSecondary)),
-        Text(hours, style: GoogleFonts.lato(fontSize: 13, fontWeight: FontWeight.w700,
-            color: open ? AppTheme.success : AppTheme.error)),
+        Text(day,
+            style:
+                GoogleFonts.lato(fontSize: 13, color: AppTheme.textSecondary)),
+        Text(hours,
+            style: GoogleFonts.lato(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: open ? AppTheme.success : AppTheme.error)),
       ]),
     );
   }
@@ -720,13 +856,23 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      Container(width: 26, height: 26,
-        decoration: const BoxDecoration(color: AppTheme.primary, shape: BoxShape.circle),
-        child: Center(child: Text(number, style: GoogleFonts.lato(
-            fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)))),
+      Container(
+          width: 26,
+          height: 26,
+          decoration: const BoxDecoration(
+              color: AppTheme.primary, shape: BoxShape.circle),
+          child: Center(
+              child: Text(number,
+                  style: GoogleFonts.lato(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white)))),
       const SizedBox(width: 12),
-      Text(title, style: GoogleFonts.lato(
-          fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+      Text(title,
+          style: GoogleFonts.lato(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary)),
     ]);
   }
 }
@@ -737,8 +883,11 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: GoogleFonts.lato(
-        fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary));
+    return Text(text,
+        style: GoogleFonts.lato(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textPrimary));
   }
 }
 
@@ -759,61 +908,83 @@ class _SuccessScreen extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(isWide ? 48 : 28),
             decoration: BoxDecoration(
-              color: AppTheme.surface, borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: AppTheme.divider),
-              boxShadow: const [BoxShadow(
-                  color: AppTheme.cardShadow, blurRadius: 32, offset: Offset(0, 12))]),
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: AppTheme.divider),
+                boxShadow: const [
+                  BoxShadow(
+                      color: AppTheme.cardShadow,
+                      blurRadius: 32,
+                      offset: Offset(0, 12))
+                ]),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(
-                width: 88, height: 88,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.primary, AppTheme.primaryLight],
-                    begin: Alignment.topLeft, end: Alignment.bottomRight),
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(
-                      color: AppTheme.primary.withValues(alpha: 0.35),
-                      blurRadius: 20, offset: const Offset(0, 8))]),
-                child: const Icon(Icons.check_rounded, color: Colors.white, size: 48)),
+                  width: 88,
+                  height: 88,
+                  decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                          colors: [AppTheme.primary, AppTheme.primaryLight],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                            color: AppTheme.primary.withValues(alpha: 0.35),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8))
+                      ]),
+                  child: const Icon(Icons.check_rounded,
+                      color: Colors.white, size: 48)),
               const SizedBox(height: 24),
-              Text('Reservasi Berhasil!', style: GoogleFonts.playfairDisplay(
-                  fontSize: isWide ? 28 : 24, fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary), textAlign: TextAlign.center),
+              Text('Reservasi Berhasil!',
+                  style: GoogleFonts.playfairDisplay(
+                      fontSize: isWide ? 28 : 24,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary),
+                  textAlign: TextAlign.center),
               const SizedBox(height: 12),
               Text(
-                'Tim kami akan segera menghubungi Anda melalui WhatsApp '
-                'untuk konfirmasi jadwal kunjungan.',
-                style: GoogleFonts.lato(
-                    fontSize: 15, color: AppTheme.textSecondary, height: 1.7),
-                textAlign: TextAlign.center),
+                  'Tim kami akan segera menghubungi Anda melalui WhatsApp '
+                  'untuk konfirmasi jadwal kunjungan.',
+                  style: GoogleFonts.lato(
+                      fontSize: 15, color: AppTheme.textSecondary, height: 1.7),
+                  textAlign: TextAlign.center),
               const SizedBox(height: 28),
               Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryVeryLight,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                      color: AppTheme.primaryLight.withValues(alpha: 0.4))),
-                child: Column(children: [
-                  _SRow(icon: Icons.access_time_rounded, text: 'Konfirmasi dalam 1 x 24 jam'),
-                  const SizedBox(height: 10),
-                  _SRow(icon: Icons.chat_rounded,
-                      text: 'Dihubungi via ${DummyData.clinicWhatsApp}'),
-                  const SizedBox(height: 10),
-                  _SRow(icon: Icons.cancel_outlined,
-                      text: 'Pembatalan minimal 1 hari sebelum kunjungan'),
-                ])),
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                      color: AppTheme.primaryVeryLight,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: AppTheme.primaryLight.withValues(alpha: 0.4))),
+                  child: Column(children: [
+                    _SRow(
+                        icon: Icons.access_time_rounded,
+                        text: 'Konfirmasi dalam 1 x 24 jam'),
+                    const SizedBox(height: 10),
+                    _SRow(
+                        icon: Icons.chat_rounded,
+                        text: 'Dihubungi via ${DummyData.clinicWhatsApp}'),
+                    const SizedBox(height: 10),
+                    _SRow(
+                        icon: Icons.cancel_outlined,
+                        text: 'Pembatalan minimal 1 hari sebelum kunjungan'),
+                  ])),
               const SizedBox(height: 28),
               SizedBox(
-                width: double.infinity, height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: onReset,
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                  label: const Text('Buat Reservasi Lagi'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary, foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                )),
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: onReset,
+                    icon:
+                        const Icon(Icons.add_circle_outline_rounded, size: 18),
+                    label: const Text('Buat Reservasi Lagi'),
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14))),
+                  )),
             ]),
           ),
         ),
@@ -832,8 +1003,10 @@ class _SRow extends StatelessWidget {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Icon(icon, size: 15, color: AppTheme.primary),
       const SizedBox(width: 12),
-      Expanded(child: Text(text, style: GoogleFonts.lato(
-          fontSize: 13, color: AppTheme.textSecondary, height: 1.5))),
+      Expanded(
+          child: Text(text,
+              style: GoogleFonts.lato(
+                  fontSize: 13, color: AppTheme.textSecondary, height: 1.5))),
     ]);
   }
 }

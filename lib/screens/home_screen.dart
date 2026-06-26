@@ -241,7 +241,7 @@ class _HeroText extends StatelessWidget {
               return OutlinedButton.icon(
                 onPressed: () {
                   // Baru — pakai AppNavigator
-                  AppNavigator.of(context)?.navigateTo(1);
+                  AppNavigator.of(context)?.navigateTo(2);
                 },
                 icon: const Icon(Icons.book_online_rounded, size: 18),
                 label: const Text('Buat Reservasi'),
@@ -659,7 +659,8 @@ class _ServiceCardState extends State<_ServiceCard> {
                           : AppTheme.textSecondary,
                       height: 1.5,
                     ),
-
+                    maxLines: 2, // ← tambahkan
+                    overflow: TextOverflow.ellipsis, // ← tambahkan
                   ),
                 ],
               ),
@@ -801,15 +802,7 @@ class _CtaBannerSection extends StatelessWidget {
           const SizedBox(height: 32),
           Builder(builder: (ctx) {
             return ElevatedButton.icon(
-              onPressed: () {
-                // Find MainShell ancestor and navigate to reservation
-                final scaffold = Scaffold.of(ctx);
-                if (!scaffold.hasDrawer) {
-                  // Use global navigation approach
-                }
-                // Simple approach: use AppNavigator InheritedWidget
-                _navigateToReservation(ctx);
-              },
+              onPressed: () => _navigateToReservation(ctx),
               icon: const Icon(Icons.calendar_today_rounded, size: 18),
               label: const Text('Buat Reservasi Sekarang'),
               style: ElevatedButton.styleFrom(
@@ -834,7 +827,7 @@ class _CtaBannerSection extends StatelessWidget {
 
   void _navigateToReservation(BuildContext context) {
     // Baru — pakai AppNavigator
-    AppNavigator.of(context)?.navigateTo(1);
+    AppNavigator.of(context)?.navigateTo(2);
   }
 }
 
